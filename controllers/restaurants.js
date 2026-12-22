@@ -135,8 +135,6 @@ module.exports.updateLoyaltyConfig = (req, res, next) => {
   const { _id: adminId } = req.user;
   const { programType, walletSettings, pointsSettings } = req.body;
 
-  console.log(programType, walletSettings, pointsSettings);
-
   const updateFields = {};
 
   updateFields["loyaltyConfig.programType"] = programType;
@@ -180,10 +178,13 @@ module.exports.updateFirstPurchaseDiscount = (req, res, next) => {
   const { firstPurchaseDiscount, isFirstPurchaseDiscountActive } = req.body;
 
   const updateFields = {
-    "promotions.firstPurchaseDiscount": firstPurchaseDiscount || 0,
     "promotions.isFirstPurchaseDiscountActive":
       isFirstPurchaseDiscountActive ?? false,
   };
+
+  if (firstPurchaseDiscount !== undefined) {
+    updateFields["promotions.firstPurchaseDiscount"] = firstPurchaseDiscount;
+  }
 
   Restaurant.findOneAndUpdate(
     { ownerId: adminId, isActive: true },

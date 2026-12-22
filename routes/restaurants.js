@@ -2,7 +2,9 @@ const router = require("express").Router();
 const { adminAuth } = require("../middlewares/auth");
 const {
   createRestaurantValidator,
-  updateRestaurantValidator,
+  updateBasicInfoValidator,
+  updateLoyaltyValidator,
+  updatePromoValidator,
 } = require("../middlewares/restaurantValidations");
 const {
   createRestaurant,
@@ -19,12 +21,22 @@ router.get("/me", adminAuth, getMyRestaurant);
 router.patch(
   "/update/basic",
   adminAuth,
-  updateRestaurantValidator,
+  updateBasicInfoValidator,
   updateBasicInfo,
 );
 
-router.patch("/update/loyalty", adminAuth, updateLoyaltyConfig);
+router.patch(
+  "/update/loyalty",
+  adminAuth,
+  updateLoyaltyValidator,
+  updateLoyaltyConfig,
+);
 
-router.patch("/update/promotions", adminAuth, updateFirstPurchaseDiscount);
+router.patch(
+  "/update/promotions",
+  adminAuth,
+  updatePromoValidator,
+  updateFirstPurchaseDiscount,
+);
 
 module.exports = router;
