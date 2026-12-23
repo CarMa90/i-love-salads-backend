@@ -106,6 +106,52 @@ const restaurantSchema = new mongoose.Schema(
       },
     },
 
+    fiscalData: {
+      isInvoicingEnabled: {
+        type: Boolean,
+        default: false,
+      },
+      rfc: {
+        type: String,
+        trim: true,
+        uppercase: true,
+        match: [
+          /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/,
+          "El formato del RFC no es válido",
+        ],
+      },
+      businessName: {
+        type: String, // Razón social exacta (sin "S.A. de C.V." en CFDI 4.0)
+        trim: true,
+        uppercase: true,
+      },
+      taxRegime: {
+        type: String, // Clave c_RegimenFiscal del SAT (ej. "601", "612", "626")
+        trim: true,
+        match: [/^\d{3}$/, "El régimen fiscal debe ser una clave de 3 dígitos"],
+      },
+      fiscalPostalCode: {
+        type: String, // CP del domicilio fiscal (5 dígitos)
+        trim: true,
+        match: [/^\d{5}$/, "El código postal fiscal debe tener 5 dígitos"],
+      },
+      invoiceSeries: {
+        type: String,
+        trim: true,
+        uppercase: true,
+        default: "A",
+      },
+      ticketHeaderMessage: {
+        type: String,
+        trim: true,
+        maxlength: [
+          200,
+          "El mensaje del ticket no puede exceder los 200 caracteres",
+        ],
+        default: "",
+      },
+    },
+
     isActive: {
       type: Boolean,
       default: true, // Inhabilitación lógica completa de la marca

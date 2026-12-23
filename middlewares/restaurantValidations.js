@@ -176,9 +176,104 @@ const updatePromoValidator = celebrate({
     }),
 });
 
+const updateFiscalValidator = celebrate({
+  body: Joi.object()
+    .required()
+    .keys({
+      isInvoicingEnabled: Joi.boolean().required().messages({
+        "any.required":
+          "Debes indicar si la autofacturación en línea estará activa o inactiva (isInvoicingEnabled)",
+        "boolean.base":
+          "El campo isInvoicingEnabled debe ser un valor booleano (true o false)",
+      }),
+      rfc: Joi.string()
+        .trim()
+        .uppercase()
+        .pattern(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/)
+        .when("isInvoicingEnabled", {
+          is: true,
+          then: Joi.required(),
+          otherwise: Joi.optional().allow(null, ""),
+        })
+        .messages({
+          "any.required":
+            "El RFC es obligatorio cuando la facturación está activa",
+          "string.pattern.base":
+            "El formato del RFC no es válido (debe ser de 12 o 13 caracteres)",
+        }),
+      businessName: Joi.string()
+        .trim()
+        .uppercase()
+        .min(2)
+        .max(150)
+        .when("isInvoicingEnabled", {
+          is: true,
+          then: Joi.required(),
+          otherwise: Joi.optional().allow(null, ""),
+        })
+        .messages({
+          "any.required":
+            "La razón social es obligatoria cuando la facturación está activa",
+          "string.min": "La razón social debe contener al menos 2 caracteres",
+          "string.max": "La razón social no puede exceder los 150 caracteres",
+        }),
+      taxRegime: Joi.string()
+        .trim()
+        .pattern(/^\d{3}$/)
+        .when("isInvoicingEnabled", {
+          is: true,
+          then: Joi.required(),
+          otherwise: Joi.optional().allow(null, ""),
+        })
+        .messages({
+          "any.required":
+            "El régimen fiscal es obligatorio cuando la facturación está activa",
+          "string.pattern.base":
+            "El régimen fiscal debe ser una clave SAT de 3 dígitos (ej. 601, 612, 626)",
+        }),
+      fiscalPostalCode: Joi.string()
+        .trim()
+        .pattern(/^\d{5}$/)
+        .when("isInvoicingEnabled", {
+          is: true,
+          then: Joi.required(),
+          otherwise: Joi.optional().allow(null, ""),
+        })
+        .messages({
+          "any.required":
+            "El código postal fiscal es obligatorio cuando la facturación está activa",
+          "string.pattern.base":
+            "El código postal fiscal debe contener exactamente 5 dígitos",
+        }),
+      invoiceSeries: Joi.string()
+        .trim()
+        .uppercase()
+        .max(10)
+        .optional()
+        .allow(null, "")
+        .messages({
+          "string.max":
+            "La serie de factura no puede exceder los 10 caracteres",
+        }),
+      ticketHeaderMessage: Joi.string()
+        .trim()
+        .max(200)
+        .optional()
+        .allow(null, "")
+        .messages({
+          "string.max":
+            "El mensaje del ticket no puede exceder los 200 caracteres",
+        }),
+    })
+    .messages({
+      "object.base": "El cuerpo de la petición debe ser un objeto JSON válido",
+    }),
+});
+
 module.exports = {
   createRestaurantValidator,
   updateBasicInfoValidator,
   updateLoyaltyValidator,
   updatePromoValidator,
+  updateFiscalValidator,
 };

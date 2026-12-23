@@ -206,3 +206,68 @@ module.exports.updateFirstPurchaseDiscount = (req, res, next) => {
     })
     .catch(next);
 };
+
+module.exports.updateFiscalData = (req, res, next) => {
+  const { _id: adminId } = req.user;
+  const {
+    isInvoicingEnabled,
+    rfc,
+    businessName,
+    taxRegime,
+    fiscalPostalCode,
+    invoiceSeries,
+    ticketHeaderMessage,
+  } = req.body;
+
+  const updateFields = {
+    "fiscalData.isInvoicingEnabled": isInvoicingEnabled,
+  };
+
+  if (rfc !== undefined) {
+    updateFields["fiscalData.rfc"] = rfc ? rfc.trim().toUpperCase() : null;
+  }
+  if (businessName !== undefined) {
+    updateFields["fiscalData.businessName"] = businessName
+      ? businessName.trim().toUpperCase()
+      : null;
+  }
+  if (taxRegime !== undefined) {
+    updateFields["fiscalData.taxRegime"] = taxRegime ? taxRegime.trim() : null;
+  }
+  if (fiscalPostalCode !== undefined) {
+    updateFields["fiscalData.fiscalPostalCode"] = fiscalPostalCode
+      ? fiscalPostalCode.trim()
+      : null;
+  }
+  if (invoiceSeries !== undefined) {
+    updateFields["fiscalData.invoiceSeries"] = invoiceSeries
+      ? invoiceSeries.trim().toUpperCase()
+      : "A";
+  }
+  if (ticketHeaderMessage !== undefined) {
+    updateFields["fiscalData.ticketHeaderMessage"] = ticketHeaderMessage
+      ? ticketHeaderMessage.trim()
+      : "";
+  }
+
+  Restaurant.findOneAndUpdate(
+    { ownerId: adminId, isActive: true },
+    { $set: updateFields },
+    { returnDocument: "after", runValidators: true },
+  )
+    .then((restaurant) => {
+      if (!restaurant) {
+        throw new NotFoundError(
+          "No se encontró ningún restaurante activo asociado a tu cuenta",
+        );
+      }
+      return res.status(200).send({
+        status: "success",
+        data: restaurant,
+        message: isInvoicingEnabled
+          ? "Los datos fiscales se actualizaron y la facturación está activa."
+          : "Los datos fiscales se actualizaron correctamente (facturación desactivada).",
+      });
+    })
+    .catch(next);
+};

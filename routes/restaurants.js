@@ -5,6 +5,7 @@ const {
   updateBasicInfoValidator,
   updateLoyaltyValidator,
   updatePromoValidator,
+  updateFiscalValidator,
 } = require("../middlewares/restaurantValidations");
 const {
   createRestaurant,
@@ -12,6 +13,7 @@ const {
   updateBasicInfo,
   updateLoyaltyConfig,
   updateFirstPurchaseDiscount,
+  updateFiscalData,
 } = require("../controllers/restaurants");
 
 router.post("/", adminAuth, createRestaurantValidator, createRestaurant);
@@ -37,6 +39,13 @@ router.patch(
   adminAuth,
   updatePromoValidator,
   updateFirstPurchaseDiscount,
+);
+
+router.patch(
+  "/update/fiscal",
+  adminAuth,
+  updateFiscalValidator,
+  updateFiscalData,
 );
 
 module.exports = router;
