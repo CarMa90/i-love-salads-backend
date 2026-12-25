@@ -166,6 +166,40 @@ const branchSchema = new mongoose.Schema(
       },
     },
 
+    // SOBREESCRITURA OPCIONAL DE MÉTODOS DE PAGO POR SUCURSAL
+    paymentOverride: {
+      useCustomPaymentConfig: {
+        type: Boolean,
+        default: false,
+      },
+      cash: {
+        isEnabled: { type: Boolean, default: true },
+      },
+      cardInBranch: {
+        isEnabled: { type: Boolean, default: true },
+      },
+      cardOnDelivery: {
+        isEnabled: { type: Boolean, default: false },
+      },
+      onlinePayment: {
+        isEnabled: { type: Boolean, default: false },
+      },
+      bankTransfer: {
+        isEnabled: { type: Boolean, default: false },
+        bankName: { type: String, trim: true, default: "" },
+        accountHolder: { type: String, trim: true, default: "" },
+        clabe: {
+          type: String,
+          trim: true,
+          match: [
+            /^\d{18}$/,
+            "La cuenta CLABE debe contener exactamente 18 dígitos",
+          ],
+        },
+        instructions: { type: String, trim: true, maxlength: 250, default: "" },
+      },
+    },
+
     // SOBREESCRITURA FISCAL OPCIONAL (Para franquicias o series distintas por sucursal)
     fiscalOverride: {
       useCustomFiscalData: {

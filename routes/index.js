@@ -4,6 +4,7 @@ const router = express.Router();
 const usersRouter = require("./users");
 const ordersRouter = require("./orders");
 const restaurantsRouter = require("./restaurants");
+const branchesRouter = require("./branches");
 const {
   loginLimiter,
   passwordResetLimiter,
@@ -48,5 +49,7 @@ router.use("/users", usersRouter);
 router.use("/restaurants", restaurantsRouter);
 
 router.use("/orders", ordersRouter);
+
+router.use("/branches", branchesRouter);
 
 module.exports = router;

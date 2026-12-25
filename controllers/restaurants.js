@@ -271,3 +271,72 @@ module.exports.updateFiscalData = (req, res, next) => {
     })
     .catch(next);
 };
+
+module.exports.updatePaymentConfig = (req, res, next) => {
+  const { _id: adminId } = req.user;
+  const { cash, cardInBranch, cardOnDelivery, onlinePayment, bankTransfer } =
+    req.body;
+
+  const updateFields = {};
+
+  if (cash !== undefined) {
+    updateFields["paymentConfig.cash.isEnabled"] = cash.isEnabled;
+  }
+  if (cardInBranch !== undefined) {
+    updateFields["paymentConfig.cardInBranch.isEnabled"] =
+      cardInBranch.isEnabled;
+  }
+  if (cardOnDelivery !== undefined) {
+    updateFields["paymentConfig.cardOnDelivery.isEnabled"] =
+      cardOnDelivery.isEnabled;
+  }
+  if (onlinePayment !== undefined) {
+    updateFields["paymentConfig.onlinePayment.isEnabled"] =
+      onlinePayment.isEnabled;
+    if (onlinePayment.provider !== undefined) {
+      updateFields["paymentConfig.onlinePayment.provider"] =
+        onlinePayment.provider;
+    }
+  }
+  if (bankTransfer !== undefined) {
+    updateFields["paymentConfig.bankTransfer.isEnabled"] =
+      bankTransfer.isEnabled;
+    if (bankTransfer.bankName !== undefined) {
+      updateFields["paymentConfig.bankTransfer.bankName"] =
+        bankTransfer.bankName ? bankTransfer.bankName.trim() : "";
+    }
+    if (bankTransfer.accountHolder !== undefined) {
+      updateFields["paymentConfig.bankTransfer.accountHolder"] =
+        bankTransfer.accountHolder ? bankTransfer.accountHolder.trim() : "";
+    }
+    if (bankTransfer.clabe !== undefined) {
+      updateFields["paymentConfig.bankTransfer.clabe"] = bankTransfer.clabe
+        ? bankTransfer.clabe.trim()
+        : null;
+    }
+    if (bankTransfer.instructions !== undefined) {
+      updateFields["paymentConfig.bankTransfer.instructions"] =
+        bankTransfer.instructions ? bankTransfer.instructions.trim() : "";
+    }
+  }
+
+  Restaurant.findOneAndUpdate(
+    { ownerId: adminId, isActive: true },
+    { $set: updateFields },
+    { returnDocument: "after", runValidators: true },
+  )
+    .then((restaurant) => {
+      if (!restaurant) {
+        throw new NotFoundError(
+          "No se encontró ningún restaurante activo asociado a tu cuenta",
+        );
+      }
+      return res.status(200).send({
+        status: "success",
+        data: restaurant,
+        message:
+          "Los métodos de pago del restaurante se actualizaron con éxito.",
+      });
+    })
+    .catch(next);
+};

@@ -10,6 +10,8 @@ const NotFoundError = require("../errors/not-found-err");
 require("dotenv").config();
 const { sendVerificationSms } = require("../services/smsService");
 const { sendVerificationEmail } = require("../services/emailService");
+const Branch = require("../models/branch");
+const Restaurant = require("../models/restaurant");
 
 const { NODE_ENV, JWT_SECRET } = process.env;
 
@@ -191,6 +193,7 @@ module.exports.createUser = (req, res, next) => {
 };
 
 module.exports.createCashier = (req, res, next) => {
+  const { _id: adminId } = req.user;
   const { name, username, password, branchId } = req.body;
 
   if (!name || !username || !password || !branchId) {
@@ -219,7 +222,36 @@ module.exports.createCashier = (req, res, next) => {
     );
   }
 
-  User.findOne({ username: username.toLowerCase() })
+  let validatedBranchId;
+
+  // 1. Buscar el restaurante activo del administrador autenticado
+  Restaurant.findOne({ ownerId: adminId, isActive: true })
+    .then((restaurant) => {
+      if (!restaurant) {
+        throw new NotFoundError(
+          "No se encontró ningún restaurante activo asociado a tu cuenta",
+        );
+      }
+
+      // 2. Validar que la sucursal exista, esté activa y pertenezca a SU restaurante
+      return Branch.findOne({
+        _id: branchId,
+        restaurantId: restaurant._id,
+        isActive: true,
+      });
+    })
+    .then((branch) => {
+      if (!branch) {
+        throw new NotFoundError(
+          "La sucursal indicada no existe, está inactiva o no pertenece a tu restaurante",
+        );
+      }
+
+      validatedBranchId = branch._id;
+
+      // 3. Verificar que el username no esté en uso
+      return User.findOne({ username: username.trim().toLowerCase() });
+    })
     .then((existingUser) => {
       if (existingUser) {
         throw new ConflictError(
@@ -230,11 +262,11 @@ module.exports.createCashier = (req, res, next) => {
     })
     .then((hashedPassword) => {
       const cashierPayload = {
-        name,
-        username: username.toLowerCase(),
+        name: name.trim(),
+        username: username.trim().toLowerCase(),
         password: hashedPassword,
         userType: "restaurant",
-        branchId,
+        branchId: validatedBranchId,
         isPhoneVerified: true,
         isEmailVerified: true,
       };
@@ -897,4 +929,122 @@ module.exports.resetCashierPassword = (req, res, next) => {
       });
     })
     .catch(next);
+};
+
+module.exports.getMyCashiers = (req, res, next) => {
+  const { _id: adminId } = req.user;
+  const { branchId } = req.query;
+
+  Restaurant.findOne({ ownerId: adminId, isActive: true })
+    .then((restaurant) => {
+      if (!restaurant) {
+        throw new NotFoundError(
+          "No se encontró ningún restaurante activo asociado a tu cuenta",
+        );
+      }
+      return Branch.find({
+        restaurantId: restaurant._id,
+        isActive: true,
+      }).select("_id");
+    })
+    .then((branches) => {
+      const branchIds = branches.map((b) => b._id);
+
+      const filter = {
+        userType: "restaurant",
+        isActive: true,
+        branchId: { $in: branchIds },
+      };
+
+      // Si mandan ?branchId=..., validamos que pertenezca a su restaurante
+      if (
+        branchId &&
+        !branchIds.some((id) => String(id) === String(branchId))
+      ) {
+        throw new NotFoundError(
+          "La sucursal solicitada no existe o no pertenece a tu restaurante",
+        );
+      }
+
+      return User.find(filter)
+        .select("name username branchId isActive createdAt")
+        .populate("branchId", "name"); // Devuelve también el nombre de la sucursal
+    })
+    .then((cashiers) =>
+      res.status(200).send({
+        status: "success",
+        data: cashiers,
+      }),
+    )
+    .catch(next);
+};
+
+// PATCH /users/cashier/:userId
+module.exports.updateCashier = (req, res, next) => {
+  const { _id: adminId } = req.user;
+  const { userId } = req.params;
+  const { name, username, branchId } = req.body;
+
+  let adminBranchIds = [];
+
+  Restaurant.findOne({ ownerId: adminId, isActive: true })
+    .then((restaurant) => {
+      if (!restaurant) {
+        throw new NotFoundError(
+          "No se encontró ningún restaurante activo asociado a tu cuenta",
+        );
+      }
+      return Branch.find({
+        restaurantId: restaurant._id,
+        isActive: true,
+      }).select("_id");
+    })
+    .then((branches) => {
+      adminBranchIds = branches.map((b) => String(b._id));
+
+      // Si quieren mover al cajero de sucursal, validar que la nueva sucursal sea suya
+      if (branchId && !adminBranchIds.includes(String(branchId))) {
+        throw new NotFoundError(
+          "La sucursal destino no existe o no pertenece a tu restaurante",
+        );
+      }
+
+      const updateFields = {};
+      if (name !== undefined) updateFields.name = name.trim();
+      if (username !== undefined)
+        updateFields.username = username.trim().toLowerCase();
+      if (branchId !== undefined) updateFields.branchId = branchId;
+
+      // Solo actualiza si el cajero pertenece actualmente a una sucursal de este admin
+      return User.findOneAndUpdate(
+        {
+          _id: userId,
+          userType: "restaurant",
+          branchId: { $in: adminBranchIds },
+          isActive: true,
+        },
+        { $set: updateFields },
+        { returnDocument: "after", runValidators: true },
+      ).select("name username branchId isActive");
+    })
+    .then((cashier) => {
+      if (!cashier) {
+        throw new NotFoundError(
+          "No se encontró el cajero o no pertenece a tu restaurante",
+        );
+      }
+      return res.status(200).send({
+        status: "success",
+        data: cashier,
+        message: "La información del cajero se actualizó correctamente.",
+      });
+    })
+    .catch((err) => {
+      if (err.code === 11000 || err.cause?.code === 11000) {
+        return next(
+          new ConflictError("Ese nombre de usuario (username) ya está en uso."),
+        );
+      }
+      return next(err);
+    });
 };

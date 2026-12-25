@@ -106,6 +106,56 @@ const restaurantSchema = new mongoose.Schema(
       },
     },
 
+    paymentConfig: {
+      cash: {
+        isEnabled: { type: Boolean, default: true },
+      },
+      cardInBranch: {
+        isEnabled: { type: Boolean, default: true }, // Terminal en sucursal (pickup/comedor)
+      },
+      cardOnDelivery: {
+        isEnabled: { type: Boolean, default: false }, // Terminal portátil con repartidor
+      },
+      onlinePayment: {
+        isEnabled: { type: Boolean, default: false }, // Stripe / MercadoPago / Conekta
+        provider: {
+          type: String,
+          enum: ["none", "stripe", "mercadopago", "conekta", "openpay"],
+          default: "none",
+        },
+      },
+      bankTransfer: {
+        isEnabled: { type: Boolean, default: false },
+        bankName: {
+          type: String,
+          trim: true,
+          default: "",
+        },
+        accountHolder: {
+          type: String, // Nombre del titular o razón social
+          trim: true,
+          default: "",
+        },
+        clabe: {
+          type: String,
+          trim: true,
+          match: [
+            /^\d{18}$/,
+            "La cuenta CLABE debe contener exactamente 18 dígitos",
+          ],
+        },
+        instructions: {
+          type: String,
+          trim: true,
+          maxlength: [
+            250,
+            "Las instrucciones no pueden exceder los 250 caracteres",
+          ],
+          default: "", // Ej: "Envía tu comprobante por WhatsApp o indica tu número de orden en el concepto"
+        },
+      },
+    },
+
     fiscalData: {
       isInvoicingEnabled: {
         type: Boolean,

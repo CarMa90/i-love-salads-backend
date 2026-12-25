@@ -270,10 +270,96 @@ const updateFiscalValidator = celebrate({
     }),
 });
 
+const updatePaymentsValidator = celebrate({
+  body: Joi.object()
+    .keys({
+      cash: Joi.object().keys({
+        isEnabled: Joi.boolean().required(),
+      }),
+      cardInBranch: Joi.object().keys({
+        isEnabled: Joi.boolean().required(),
+      }),
+      cardOnDelivery: Joi.object().keys({
+        isEnabled: Joi.boolean().required(),
+      }),
+      onlinePayment: Joi.object().keys({
+        isEnabled: Joi.boolean().required(),
+        provider: Joi.string()
+          .valid("none", "stripe", "mercadopago", "conekta", "openpay")
+          .when("isEnabled", {
+            is: true,
+            then: Joi.valid(
+              "stripe",
+              "mercadopago",
+              "conekta",
+              "openpay",
+            ).required(),
+            otherwise: Joi.optional(),
+          })
+          .messages({
+            "any.only":
+              "Cuando el pago en línea está activo, debes elegir un proveedor válido (stripe, mercadopago, conekta u openpay)",
+          }),
+      }),
+      bankTransfer: Joi.object().keys({
+        isEnabled: Joi.boolean().required(),
+        bankName: Joi.string()
+          .trim()
+          .min(2)
+          .max(60)
+          .when("isEnabled", {
+            is: true,
+            then: Joi.required(),
+            otherwise: Joi.optional().allow("", null),
+          })
+          .messages({
+            "any.required":
+              "El nombre del banco es obligatorio cuando la transferencia está activa",
+          }),
+        accountHolder: Joi.string()
+          .trim()
+          .min(2)
+          .max(100)
+          .when("isEnabled", {
+            is: true,
+            then: Joi.required(),
+            otherwise: Joi.optional().allow("", null),
+          })
+          .messages({
+            "any.required":
+              "El nombre del titular es obligatorio cuando la transferencia está activa",
+          }),
+        clabe: Joi.string()
+          .trim()
+          .pattern(/^\d{18}$/)
+          .when("isEnabled", {
+            is: true,
+            then: Joi.required(),
+            otherwise: Joi.optional().allow("", null),
+          })
+          .messages({
+            "any.required":
+              "La cuenta CLABE es obligatoria cuando la transferencia está activa",
+            "string.pattern.base":
+              "La cuenta CLABE debe contener exactamente 18 dígitos numéricos",
+          }),
+        instructions: Joi.string().trim().max(250).allow("", null),
+      }),
+    })
+    .min(1)
+    .required()
+    .messages({
+      "object.min":
+        "Debes enviar al menos un método de pago para actualizar la configuración",
+      "object.base": "El cuerpo de la petición debe ser un objeto JSON válido",
+    }),
+});
+
 module.exports = {
   createRestaurantValidator,
   updateBasicInfoValidator,
   updateLoyaltyValidator,
   updatePromoValidator,
   updateFiscalValidator,
+  updatePaymentsValidator,
 };

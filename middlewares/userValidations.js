@@ -206,6 +206,37 @@ const resetPasswordValidator = celebrate({
   }),
 });
 
+const updateCashierValidator = celebrate({
+  params: Joi.object().keys({
+    userId: Joi.string().hex().length(24).required().messages({
+      "string.hex": "El ID del usuario debe ser un hexadecimal válido",
+      "string.length": "El ID del usuario debe contener 24 caracteres",
+      "any.required": "El ID del usuario es obligatorio",
+    }),
+  }),
+  body: Joi.object()
+    .keys({
+      name: Joi.string().trim().min(2).max(30).messages({
+        "string.min": "El nombre debe contener al menos 2 caracteres",
+        "string.max": "El nombre debe contener máximo 30 caracteres",
+      }),
+      username: Joi.string().trim().lowercase().min(3).max(30).messages({
+        "string.min": "El username debe contener al menos 3 caracteres",
+        "string.max": "El username debe contener máximo 30 caracteres",
+      }),
+      branchId: Joi.string().hex().length(24).messages({
+        "string.hex": "El ID de la sucursal debe ser un hexadecimal válido",
+        "string.length": "El ID de la sucursal debe contener 24 caracteres",
+      }),
+    })
+    .min(1)
+    .required()
+    .messages({
+      "object.min":
+        "Debes enviar al menos un campo (name, username o branchId) para actualizar",
+    }),
+});
+
 module.exports = {
   userRegisterValidator,
   userLoginValidator,
@@ -214,4 +245,5 @@ module.exports = {
   createCashierValidator,
   forgotPasswordValidator,
   resetPasswordValidator,
+  updateCashierValidator,
 };
